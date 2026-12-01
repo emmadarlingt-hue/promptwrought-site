@@ -512,12 +512,12 @@ const WORDS = [
   {
     week: 49,
     releaseDate: "2026-12-01",
-    word: "",
-    pos: "",
-    definition: "",
-    tag: "",
+    word: "mindshoring",
+    pos: "noun",
+    definition: "The offshoring of one’s own thinking to a machine; the outsourcing not of tasks but of judgement.",
+    tag: "Outsourcing",
     note: "",
-    issueUrl: "",
+    issueUrl: "https://promptwrought.substack.com/p/mindshoring",
   },
   {
     week: 50,
