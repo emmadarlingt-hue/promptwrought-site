@@ -13,7 +13,9 @@ The site behind [promptwrought.com](https://promptwrought.com) — a newsletter
 that coins one word at a time for the craft of talking to machines. There is
 **no framework, no bundler and no dependency manifest**. The only tooling is one
 Python script, standard library only — and one GitHub Actions workflow that runs
-that same script on pull requests, which is the whole of the CI.
+that same script on pull requests, which is the whole of the CI. A second
+workflow runs none of this repo's code: after an issue lands on main it tells
+another repository so (see *After the merge* below).
 
 It has two surfaces:
 
@@ -39,10 +41,12 @@ design-system/          brand reference sheets + tokens.css
 assets/                 logos, wordmarks, mastheads (PNG) + lockup HTML
 .github/workflows/
   publish-guard.yml     runs --check and --ready on every pull request
+  latest-issue-trigger.yml  after an issue file lands on main, starts
+                        profile-page's card workflow
 ```
 
-That workflow is the only file under `.github/`. There is no test suite and no
-package manifest.
+Those two workflows are the only files under `.github/`. There is no test suite
+and no package manifest.
 
 ## Deployment
 
@@ -327,6 +331,32 @@ order produced handfinish as Nº 010, after verifidget had already promised
 ghostwrought, and the time check alone would have let it through at 13:31. The
 sent email is the record: if an issue file and its live post disagree, fix the
 file.
+
+## After the merge: telling profile-page
+
+Another repository reads this one. `emmadarlingt-hue/profile-page` (the site at
+emmadarling.dev) shows a "Latest issue" card, and its workflow `latest-issue.yml`
+rebuilds the card from `issues/*.json` here, then opens a pull request there.
+
+`.github/workflows/latest-issue-trigger.yml` starts that workflow whenever a push
+to main changes an issue file. It exists because the timer profile-page relied on
+was not kept: GitHub started its scheduled runs 5 to 10 hours late through
+October and November 2026, and 22.6 hours late on 1 Dec. A run started by a push
+begins within seconds. profile-page keeps its timer as the fallback.
+
+What that means when working here:
+
+- **The file names in `issues/` are a contract with another repo.** profile-page
+  matches `NNN-word.json` and reads `no`, `word` and the release arithmetic.
+  Renaming the folder or the pattern breaks the card, and nothing in this repo
+  will say so.
+- **It needs the secret `PROFILE_PAGE_DISPATCH_TOKEN`**: a fine-grained token
+  limited to profile-page, permission Actions read and write. It expires. When
+  it does, the trigger's run goes red and GitHub emails; the card then waits for
+  the timer. Replace the secret; nothing in the files changes.
+- **It is named, not discovered.** The trigger asks for `latest-issue.yml` on
+  profile-page's `main` by name. Rename either and the request returns 404.
+- It publishes nothing. The pull request in profile-page still waits for a merge.
 
 ## Git
 
