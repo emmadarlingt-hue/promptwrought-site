@@ -522,12 +522,12 @@ const WORDS = [
   {
     week: 50,
     releaseDate: "2026-12-08",
-    word: "",
-    pos: "",
-    definition: "",
-    tag: "",
+    word: "slopsettler",
+    pos: "noun",
+    definition: "One who accepts the machine’s first output uncritically; a settler in the land of good-enough.",
+    tag: "Settling",
     note: "",
-    issueUrl: "",
+    issueUrl: "https://promptwrought.substack.com/p/slopsettler",
   },
   {
     week: 51,
