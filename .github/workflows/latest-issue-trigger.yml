@@ -1,0 +1,72 @@
+# Tells profile-page that an issue has landed, the moment it lands.
+#
+# profile-page (emmadarling.dev) shows a "Latest issue" card. Its own
+# workflow, latest-issue.yml, rebuilds that card from the issue files
+# here and opens a pull request there. It used to find out by timer
+# alone: five scheduled runs on Tuesday and Wednesday. GitHub starts
+# scheduled runs when it has room, not when they are due. Through
+# October and November 2026 the 13:07 run started 5 to 10 hours late,
+# and on 1 Dec it started 22.6 hours late, on the Wednesday.
+#
+# A run started by a push is not queued behind the timer; it starts
+# within seconds. So this workflow watches for the one event that
+# matters, an issue file changing on main, and starts profile-page's
+# workflow by name. The timer over there stays as the fallback.
+#
+# It checks out nothing and runs none of this repository's code. All
+# it does is make one request to GitHub.
+#
+# Needs one secret, added once: Settings → Secrets and variables →
+# Actions → PROFILE_PAGE_DISPATCH_TOKEN. The value is a fine-grained
+# personal access token limited to the profile-page repository, with
+# one permission: Actions, read and write. The token GitHub hands a
+# workflow by default only reaches its own repository, which is why a
+# separate one is needed to knock on profile-page's door.
+#
+# Tokens expire. When this one does, the step below fails, GitHub
+# emails, and the card falls back to the timer until the secret is
+# replaced. Nothing here can publish anything: profile-page still
+# opens a pull request for Emma to merge.
+
+name: latest issue trigger
+
+on:
+  push:
+    branches: [main]
+    # Only an issue file. A merge that touches index.html or the
+    # calendar alone has no new word for the card. An edit to an old
+    # issue also starts a run; profile-page finds the card already
+    # current and does nothing.
+    paths:
+      - "issues/*.json"
+  # The Run workflow button, for testing the token or nudging the card
+  # by hand.
+  workflow_dispatch:
+
+# This workflow's own token is given nothing. The only credential in
+# use is the secret below.
+permissions: {}
+
+jobs:
+  start-card-update:
+    name: start the card update in profile-page
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 204 from GitHub means the run was accepted. Anything else
+      # fails the step with GitHub's own message: 401 is an expired or
+      # mistyped token, 403 a token without the Actions permission,
+      # 404 a token that cannot see profile-page (or latest-issue.yml
+      # renamed over there).
+      - name: Ask profile-page to run latest-issue.yml on main
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_PAGE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The PROFILE_PAGE_DISPATCH_TOKEN secret is missing or empty, so profile-page was not told. The card will wait for its timer. Add the secret under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          gh api --method POST \
+            repos/emmadarlingt-hue/profile-page/actions/workflows/latest-issue.yml/dispatches \
+            -f ref=main
+          echo "profile-page accepted the request. Its run: https://github.com/emmadarlingt-hue/profile-page/actions/workflows/latest-issue.yml"
