@@ -532,12 +532,12 @@ const WORDS = [
   {
     week: 51,
     releaseDate: "2026-12-15",
-    word: "",
-    pos: "",
-    definition: "",
-    tag: "",
+    word: "vibewright",
+    pos: "noun",
+    definition: "One who prompts entirely by feel — no method, no promptbook, no second draft — and sometimes, infuriatingly, prospers.",
+    tag: "Feeling",
     note: "",
-    issueUrl: "",
+    issueUrl: "https://promptwrought.substack.com/p/vibewright",
   },
   {
     week: 52,
