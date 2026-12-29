@@ -542,11 +542,11 @@ const WORDS = [
   {
     week: 52,
     releaseDate: "2026-12-22",
-    word: "",
-    pos: "",
-    definition: "",
-    tag: "",
+    word: "wroughtache",
+    pos: "noun",
+    definition: "A longing for work done slowly, by hand, badly if necessary, but wholly one’s own.",
+    tag: "Longing",
     note: "",
-    issueUrl: "",
+    issueUrl: "https://promptwrought.substack.com/p/wroughtache",
   },
 ];
