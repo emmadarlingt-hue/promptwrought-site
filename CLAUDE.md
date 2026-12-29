@@ -20,7 +20,7 @@ another repository so (see *After the merge* below).
 It has two surfaces:
 
 - **The front page**, `index.html` — the current word and the lexicon so far.
-- **The Type Case**, `calendar/` — the year as fifty-two compartments, one per
+- **The Type Case**, `calendar/` — the year as fifty-three compartments, one per
   ISO week, served at `/calendar`.
 
 The newsletter itself lives on Substack; the site links out to it and does not
@@ -32,7 +32,7 @@ host the archive.
 index.html              the front page — markup + inline <style>, self-contained
 calendar/
   index.html            the Type Case page
-  words.js              GENERATED — 52 week slots; do not hand-edit
+  words.js              GENERATED — 53 week slots; do not hand-edit
   app.js                the tray, plain browser JS, no build step
   style.css             maps --pw-* tokens onto local names; light + dark
 issues/00N-<word>.json  one issue; the only file written by hand
@@ -105,7 +105,7 @@ nothing else:
 The marker indentation (four spaces) is part of the contract; the script matches
 the exact string. Everything outside the markers is hand-written and untouched.
 
-**2. The whole of `calendar/words.js`** — all 52 slots, regenerated from scratch
+**2. The whole of `calendar/words.js`** — all 53 slots, regenerated from scratch
 every run. The file has a "GENERATED FILE — do not edit by hand" banner. Anything
 typed into it is overwritten without warning.
 
@@ -148,16 +148,23 @@ N + 30** — issue 001 is week 031. The release date is the Tuesday of that ISO
 week, computed via `date.fromisocalendar`. Weeks with no issue render sealed if
 still to come, blank if their date has passed.
 
-Two constraints worth knowing before you touch this:
+Three things worth knowing before you touch this:
 
 - **The constants are duplicated.** `FIRST_ISSUE_WEEK` and `TOTAL_WEEKS` are
   defined in *both* `tools/build-lexicon.py` and `calendar/app.js`, and
   `VOLUME_YEAR` only in the script. Change one and you must change the other —
   nothing catches the mismatch.
-- **The volume stops at week 52.** Issue 023 would be week 53; rather than run
-  past the end of the tray, the script exits with an error saying a second year
-  needs its own `words.js` and its own `VOLUME_YEAR`. That is deliberate. Don't
-  "fix" it by widening the range.
+- **The volume stops at week 53, because 2026 does.** Most ISO years have 52
+  weeks; 2026 starts on a Thursday and has 53, so issue 023 (Tue 29 Dec 2026) is
+  the last this tray holds. Issue 024 is 2027-W01: the script exits with an error
+  saying a second year needs its own `words.js` and its own `VOLUME_YEAR`. That
+  is deliberate. Don't "fix" it by widening the range; there is no week 54.
+- **Week 53 is drawn as a full-width bar** across the bottom of the thirteen-column
+  tray, where it would otherwise sit alone on a fifth row. Below 60rem it is an
+  ordinary compartment. That rule in `calendar/style.css` names week 53 outright
+  and repeats the first `--cols` breakpoint, so change the two together. 2027 has
+  52 weeks and needs neither the rule nor the "fifty-three" in
+  `calendar/index.html`.
 
 `calendar/app.js` parses dates with `Date.UTC` by hand rather than
 `new Date(string)`, because a bare date string is read as midnight UTC and lands
@@ -309,7 +316,7 @@ have to stay aware — a naive `datetime.now()` anywhere in this file raises a
 behaviour. Don't "fix" it by dropping the zone: on a UTC machine — a CI runner,
 a cloud dev container — a naive 13:31 reads as 13:31Z and holds the guard shut
 for an hour *after* the email has gone. `ZoneInfo` also tracks the clock change,
-which this volume crosses: weeks 031–043 release in BST, weeks 044–052 in GMT, so
+which this volume crosses: weeks 031–043 release in BST, weeks 044–053 in GMT, so
 a fixed offset would be wrong from late October on.
 
 The structural guard, still the strongest, is that a word only reaches either
@@ -347,9 +354,13 @@ begins within seconds. profile-page keeps its timer as the fallback.
 What that means when working here:
 
 - **The file names in `issues/` are a contract with another repo.** profile-page
-  matches `NNN-word.json` and reads `no`, `word` and the release arithmetic.
+  matches `NNN-word.json` and reads fields such as `no`, `word` and `definition`.
   Renaming the folder or the pattern breaks the card, and nothing in this repo
   will say so.
+- **The release arithmetic is copied there, not read from here.** profile-page's
+  `tools/update-latest-issue.py` has its own `VOLUME_YEAR`, `FIRST_ISSUE_WEEK`,
+  `TOTAL_WEEKS` and release time. Change one here and change it there too: an issue
+  past its `TOTAL_WEEKS` makes the card's run fail.
 - **It needs the secret `PROFILE_PAGE_DISPATCH_TOKEN`**: a fine-grained token
   limited to profile-page, permission Actions read and write. It expires. When
   it does, the trigger's run goes red and GitHub emails; the card then waits for

@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   Promptwrought — the year in 52 words
+   Promptwrought — the year in 53 words
 
    GENERATED FILE — do not edit by hand. tools/build-lexicon.py writes it
    from issues/*.json. Edit the issue file and run the script; anything
@@ -15,7 +15,7 @@
 
    Issue number and week differ by 30: issue 001 is week 031.
 
-       week         ISO week of 2026, 1–52
+       week         ISO week of 2026, 1–53
        releaseDate  the Tuesday of that week, YYYY-MM-DD
        word         the headword; empty until the issue ships
        pos          part of speech, written out — "noun", "noun & verb"
@@ -542,6 +542,16 @@ const WORDS = [
   {
     week: 52,
     releaseDate: "2026-12-22",
+    word: "",
+    pos: "",
+    definition: "",
+    tag: "",
+    note: "",
+    issueUrl: "",
+  },
+  {
+    week: 53,
+    releaseDate: "2026-12-29",
     word: "",
     pos: "",
     definition: "",

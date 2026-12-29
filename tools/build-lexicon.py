@@ -9,7 +9,7 @@ From it this script generates:
                     Nº counter, the word entries (newest first), and the
                     closing "forthcoming" line.
 
-  calendar/words.js the whole file — fifty-two week slots, filled in
+  calendar/words.js the whole file — fifty-three week slots, filled in
                     where an issue exists and left empty where it does
                     not. Don't hand-edit it; your edit will be lost.
 
@@ -60,7 +60,7 @@ WIDTH = 112
 # day is the Tuesday of that week, matching the publication slot.
 VOLUME_YEAR = 2026
 FIRST_ISSUE_WEEK = 31
-TOTAL_WEEKS = 52
+TOTAL_WEEKS = 53  # 2026 has an ISO week 53; most years stop at 52
 TUESDAY = 2  # in ISO numbering Monday is 1
 
 # The Substack slot. This is the whole reason the guard is worth having:
@@ -248,7 +248,7 @@ def render(issues):
 # ══════════════════════════════════════════════════════════════════════════
 
 WORDS_HEADER = '''/* ══════════════════════════════════════════════════════════════════════════
-   Promptwrought — the year in 52 words
+   Promptwrought — the year in {total} words
 
    GENERATED FILE — do not edit by hand. tools/build-lexicon.py writes it
    from issues/*.json. Edit the issue file and run the script; anything
@@ -402,7 +402,7 @@ def js_string(value):
 
 
 def slot(week, issue):
-    """One of the fifty-two objects. `issue` is None for a week with no word."""
+    """One of the fifty-three objects. `issue` is None for a week with no word."""
     released = release_date(week)
 
     fields = {"word": "", "pos": "", "definition": "",
@@ -435,7 +435,7 @@ def slot(week, issue):
 
 
 def render_words(issues):
-    """The whole of calendar/words.js — all fifty-two weeks, in week order."""
+    """The whole of calendar/words.js — all fifty-three weeks, in week order."""
     by_week = {}
     for issue in issues:
         week = week_for(issue)
