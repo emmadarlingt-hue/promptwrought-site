@@ -552,11 +552,11 @@ const WORDS = [
   {
     week: 53,
     releaseDate: "2026-12-29",
-    word: "",
-    pos: "",
-    definition: "",
-    tag: "",
+    word: "finetuneral",
+    pos: "noun",
+    definition: "The quiet mourning that follows the retirement of a beloved model.",
+    tag: "Mourning",
     note: "",
-    issueUrl: "",
+    issueUrl: "https://promptwrought.substack.com/p/finetuneral",
   },
 ];

@@ -1,0 +1,15 @@
+{
+  "no": 23,
+  "word": "finetuneral",
+  "pos": "n.",
+  "pron": "\\ faɪnˈtjuː.nə.rəl \\",
+  "tag": "Mourning",
+  "definition": "The quiet mourning that follows the retirement of a beloved model.",
+  "etymology": "From <em>fine-tune</em> (20th c., from radio tuning) + <em>funeral</em> (Latin <em>funus</em>, ‘burial rites’). ‘Tune’ dissolves into ‘funeral’ with nothing left over. To fine-tune was first to make the last small adjustment to a set until the signal came clear, and engineers later borrowed the phrase for fitting a trained model to a particular job. <em>Funus</em> had a wide reach in Latin: the procession, the rites, and the death itself. Say the blend aloud and the join cannot be found. The tuning stops and the funeral has already begun.",
+  "in_use": "When the old version was deprecated she held a small finetuneral: one last prompt, for old times’ sake.",
+  "the_case": "It is an odd thing to grieve. Nothing has died. By any sensible measure you have been handed an upgrade. What you are mourning is a working habit with a character of its own. A retirement cancels it overnight. People have always outlived their tools, but tools used to wear out in the hand, at their own speed. This one is withdrawn on a date, by a notice, while it still works perfectly. It is a loss that arrives on a schedule, and nobody has yet worked out the etiquette. That is what the <em>funeral</em> half of the word supplies. A funeral is a short ceremony that lets the living stop. You would not tell a colleague you were grieving for software. You could tell them you had held a finetuneral.",
+  "issueUrl": "https://promptwrought.substack.com/p/finetuneral",
+  "seo_title": "finetuneral: the quiet mourning for a retired AI model",
+  "seo_description": "Finetuneral (n.): the quiet mourning that follows the retirement of a beloved model. One last prompt, for old times’ sake.",
+  "next_word": "delegance"
+}
