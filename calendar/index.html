@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>The Type Case — Promptwrought</title>
-<meta name="description" content="A shallow tray of fifty-three compartments. One coined word to each, struck on the first day of its week.">
+<meta name="description" content="A shallow tray with a compartment for every week of the year. One coined word to each, struck on the Tuesday of its week.">
 <link rel="canonical" href="https://promptwrought.com/calendar/">
 
 <link rel="icon" href="../assets/promptwrought-logo-ink.png">
@@ -24,17 +24,20 @@
     <!-- ══════════ masthead ══════════ -->
     <header class="masthead">
       <div>
-        <p class="eyebrow">The Type Case &nbsp;·&nbsp; Fifty&#8209;three words, one a week</p>
+        <p class="eyebrow">The Type Case &nbsp;·&nbsp; <span id="eyebrow-count">Fifty&#8209;three</span> words, one a week</p>
         <h1 class="wordmark"><a class="wordmark__home" href="../" aria-label="Promptwrought — back to the front page"><span class="wordmark__squeeze">Promptwrought</span></a></h1>
       </div>
       <div class="masthead__aside">
-        <p class="volume">Vol.&thinsp;VI &nbsp;·&nbsp; MMXXVI</p>
+        <p class="volume" id="volume">Vol.&thinsp;VI &nbsp;·&nbsp; MMXXVI</p>
         <!-- label and text are filled in by app.js, so the two stay in step -->
         <button type="button" class="theme-toggle" id="theme-toggle"></button>
       </div>
     </header>
 
-    <p class="standfirst">A shallow tray of fifty-three compartments. One coined word to each, struck on the Tuesday of its week. Sealed compartments hold weeks not yet set.</p>
+    <p class="standfirst">A shallow tray of <span id="standfirst-count">fifty-three</span> compartments. One coined word to each, struck on the Tuesday of its week. Sealed compartments hold weeks not yet set.</p>
+
+    <!-- ══════════ which year's tray is showing: one button each, built by app.js ══════════ -->
+    <div class="year-switch" id="year-switch" role="group" aria-label="Year"></div>
 
     <!-- ══════════ what the compartments mean ══════════ -->
     <div class="legend">
@@ -43,8 +46,8 @@
       <span class="legend__item"><span class="legend__swatch legend__swatch--sealed"></span>Sealed</span>
     </div>
 
-    <!-- ══════════ the tray — fifty-three compartments, built by app.js ══════════ -->
-    <div role="grid" aria-label="Fifty-three weeks" class="tray" id="tray"></div>
+    <!-- ══════════ the tray — one compartment per week, built by app.js ══════════ -->
+    <div role="grid" aria-label="The weeks of the year" class="tray" id="tray"></div>
 
     <!-- ══════════ the open compartment ══════════
          aria-live="polite" means a screen reader announces this panel
@@ -59,7 +62,7 @@
 
     <footer class="colophon">
       <span>© 2026 Promptwrought &nbsp;·&nbsp; A workshop of words</span>
-      <span><span id="struck-count"></span> of 53 struck</span>
+      <span><span id="struck-count"></span> of <span id="week-total">53</span> struck</span>
     </footer>
 
   </div>

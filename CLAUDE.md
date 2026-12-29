@@ -20,8 +20,8 @@ another repository so (see *After the merge* below).
 It has two surfaces:
 
 - **The front page**, `index.html` — the current word and the lexicon so far.
-- **The Type Case**, `calendar/` — the year as fifty-three compartments, one per
-  ISO week, served at `/calendar`.
+- **The Type Case**, `calendar/` — a tray of compartments, one per ISO week, for
+  each year of the run, served at `/calendar`. A switch chooses the year.
 
 The newsletter itself lives on Substack; the site links out to it and does not
 host the archive.
@@ -32,7 +32,7 @@ host the archive.
 index.html              the front page — markup + inline <style>, self-contained
 calendar/
   index.html            the Type Case page
-  words.js              GENERATED — 53 week slots; do not hand-edit
+  words.js              GENERATED — every week of every year; do not hand-edit
   app.js                the tray, plain browser JS, no build step
   style.css             maps --pw-* tokens onto local names; light + dark
 issues/00N-<word>.json  one issue; the only file written by hand
@@ -105,7 +105,8 @@ nothing else:
 The marker indentation (four spaces) is part of the contract; the script matches
 the exact string. Everything outside the markers is hand-written and untouched.
 
-**2. The whole of `calendar/words.js`** — all 53 slots, regenerated from scratch
+**2. The whole of `calendar/words.js`** — every week of every year
+the run has reached, regenerated from scratch
 every run. The file has a "GENERATED FILE — do not edit by hand" banner. Anything
 typed into it is overwritten without warning.
 
@@ -143,28 +144,34 @@ How they render:
 
 ## The week arithmetic
 
-The tray is one calendar year and the run opens at week 31, so **issue N is week
-N + 30** — issue 001 is week 031. The release date is the Tuesday of that ISO
-week, computed via `date.fromisocalendar`. Weeks with no issue render sealed if
+Issue 001 went out on Tuesday 28 July 2026 and one follows every week, so **an
+issue's number gives its date by counting weeks** (`release_date()`), and the date
+gives its ISO year and week (`slot_for()`). Issue 001 is 2026 week 031, issue 023
+is 2026 week 053, issue 024 is 2027 week 001. Weeks with no issue render sealed if
 still to come, blank if their date has passed.
 
-Three things worth knowing before you touch this:
+Worth knowing before you touch this:
 
-- **The constants are duplicated.** `FIRST_ISSUE_WEEK` and `TOTAL_WEEKS` are
-  defined in *both* `tools/build-lexicon.py` and `calendar/app.js`, and
-  `VOLUME_YEAR` only in the script. Change one and you must change the other —
-  nothing catches the mismatch.
-- **The volume stops at week 53, because 2026 does.** Most ISO years have 52
-  weeks; 2026 starts on a Thursday and has 53, so issue 023 (Tue 29 Dec 2026) is
-  the last this tray holds. Issue 024 is 2027-W01: the script exits with an error
-  saying a second year needs its own `words.js` and its own `VOLUME_YEAR`. That
-  is deliberate. Don't "fix" it by widening the range; there is no week 54.
+- **There is no end of year to handle.** 2026 has 53 ISO weeks and most years have
+  52; `weeks_in()` works it out. The script used to stop at the end of 2026 with
+  `VOLUME_YEAR` and `TOTAL_WEEKS`; neither exists now, here or in `app.js`.
+- **`words.js` is one file for every year.** Each slot carries `year`, `week` and
+  the `issue` number it holds. `app.js` reads all three from there and repeats no
+  arithmetic of its own.
+- **A new year's tray appears one issue early.** `years_reached()` runs to the year
+  of the *next* issue, so the tray is there, sealed, before its first word. It
+  depends on the issue files and never on today's date; otherwise `--check` would
+  start failing at new year by itself.
+- **The page opens on the newest word's year**, so it moves to a new year when that
+  year's first issue lands, not on 1 January.
+- **`#week-31` means 2026, for good.** Those links were shared when there was one
+  tray. Every later year writes its own, as `#2027-week-1`.
+- **Each new year needs one line by hand:** its Verbarium volume in `VOLUMES` in
+  `calendar/app.js`. Without it the masthead shows the numerals alone.
 - **Week 53 is drawn as a full-width bar** across the bottom of the thirteen-column
   tray, where it would otherwise sit alone on a fifth row. Below 60rem it is an
-  ordinary compartment. That rule in `calendar/style.css` names week 53 outright
-  and repeats the first `--cols` breakpoint, so change the two together. 2027 has
-  52 weeks and needs neither the rule nor the "fifty-three" in
-  `calendar/index.html`.
+  ordinary compartment. The rule in `calendar/style.css` repeats the first `--cols`
+  breakpoint, so change the two together. A 52-week year never triggers it.
 
 `calendar/app.js` parses dates with `Date.UTC` by hand rather than
 `new Date(string)`, because a bare date string is read as midnight UTC and lands
@@ -316,8 +323,8 @@ have to stay aware — a naive `datetime.now()` anywhere in this file raises a
 behaviour. Don't "fix" it by dropping the zone: on a UTC machine — a CI runner,
 a cloud dev container — a naive 13:31 reads as 13:31Z and holds the guard shut
 for an hour *after* the email has gone. `ZoneInfo` also tracks the clock change,
-which this volume crosses: weeks 031–043 release in BST, weeks 044–053 in GMT, so
-a fixed offset would be wrong from late October on.
+which the run crosses twice a year, so a fixed offset would be wrong for half of
+it.
 
 The structural guard, still the strongest, is that a word only reaches either
 output once its issue JSON exists and is complete.
@@ -358,9 +365,8 @@ What that means when working here:
   Renaming the folder or the pattern breaks the card, and nothing in this repo
   will say so.
 - **The release arithmetic is copied there, not read from here.** profile-page's
-  `tools/update-latest-issue.py` has its own `VOLUME_YEAR`, `FIRST_ISSUE_WEEK`,
-  `TOTAL_WEEKS` and release time. Change one here and change it there too: an issue
-  past its `TOTAL_WEEKS` makes the card's run fail.
+  `tools/update-latest-issue.py` counts weeks from its own copy of the first
+  release date and the 13:31 send. Change either here and change it there too.
 - **It needs the secret `PROFILE_PAGE_DISPATCH_TOKEN`**: a fine-grained token
   limited to profile-page, permission Actions read and write. It expires. When
   it does, the trigger's run goes red and GitHub emails; the card then waits for
