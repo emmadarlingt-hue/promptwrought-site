@@ -9,9 +9,9 @@ From it this script generates:
                     Nº counter, the word entries (newest first), and the
                     closing "forthcoming" line.
 
-  calendar/words.js the whole file — fifty-three week slots, filled in
-                    where an issue exists and left empty where it does
-                    not. Don't hand-edit it; your edit will be lost.
+  calendar/words.js the whole file — a slot for every week of every year
+                    the run has reached, filled in where an issue exists
+                    and left empty where it does not. Don't hand-edit it; your edit will be lost.
 
     python3 tools/build-lexicon.py                 rewrite both
     python3 tools/build-lexicon.py --status        where things stand
@@ -38,7 +38,7 @@ import json
 import re
 import sys
 import textwrap
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -55,12 +55,14 @@ END = "    <!-- lexicon:end -->"
 WIDTH = 112
 
 # ── the calendar ──────────────────────────────────────────────────────────
-# The tray is one calendar year, and the run opens at week 31, so issue
-# number and ISO week differ by a constant: issue 1 is week 31. Release
-# day is the Tuesday of that week, matching the publication slot.
-VOLUME_YEAR = 2026
-FIRST_ISSUE_WEEK = 31
-TOTAL_WEEKS = 53  # 2026 has an ISO week 53; most years stop at 52
+# Issue 001 went out on Tuesday 28 July 2026 and one follows every week, so
+# an issue's number gives its date by counting weeks, and the date gives the
+# ISO year and week — which compartment of which tray. Nothing here has to
+# know how long a year is: 2026 has 53 ISO weeks and 2027 has 52, and the
+# run crosses from one to the other without a special case.
+#
+# profile-page keeps its own copy of these two facts. Change both together.
+FIRST_RELEASE = date(2026, 7, 28)
 TUESDAY = 2  # in ISO numbering Monday is 1
 
 # The Substack slot. This is the whole reason the guard is worth having:
@@ -71,8 +73,8 @@ TUESDAY = 2  # in ISO numbering Monday is 1
 # a naive datetime would instead mean 13:31 wherever the script happens to
 # run — an hour out on a UTC machine such as a CI runner or a cloud dev
 # container, which holds the guard shut for an hour after the email has
-# gone. ZoneInfo also handles the clock change: this volume opens in BST
-# and ends in GMT, so a fixed offset would be wrong from week 44 on.
+# gone. ZoneInfo also handles the clock change: the run crosses it twice
+# a year, so a fixed offset would be wrong for half of every year.
 #
 # The minute matters. The send is 13:31, and a guard set to 13:30 opens a
 # minute before the email — small, but a guard that is approximately right
@@ -248,23 +250,25 @@ def render(issues):
 # ══════════════════════════════════════════════════════════════════════════
 
 WORDS_HEADER = '''/* ══════════════════════════════════════════════════════════════════════════
-   Promptwrought — the year in {total} words
+   Promptwrought — the words, week by week
 
    GENERATED FILE — do not edit by hand. tools/build-lexicon.py writes it
    from issues/*.json. Edit the issue file and run the script; anything
    typed straight in here is overwritten without warning.
 
-   One object per week of {year}. `week` is the ISO week number and
-   `releaseDate` its Tuesday. Neither ever changes, so the tray is built
-   from them whether or not a word has been struck yet.
+   One object per ISO week, for every year the run has reached: {years}.
+   `year` and `week` are the ISO pair and `releaseDate` is that week's
+   Tuesday. None of them ever changes, so each tray is built from them
+   whether or not a word has been struck yet. app.js draws one tray per
+   year.
 
    A slot with an empty `word` renders as blank — a week before the run
    began, or one that was skipped — or as sealed, a week still to come.
    app.js decides by comparing `releaseDate` with today.
 
-   Issue number and week differ by {offset}: issue 001 is week {first:03d}.
-
-       week         ISO week of {year}, 1–{total}
+       year         ISO year
+       week         ISO week of that year, from 1 to 52 or 53
+       issue        the issue number that week carries; 0 before the run
        releaseDate  the Tuesday of that week, YYYY-MM-DD
        word         the headword; empty until the issue ships
        pos          part of speech, written out — "noun", "noun & verb"
@@ -289,14 +293,37 @@ def warn(message):
         print(f"  warning: {message}", file=sys.stderr)
 
 
-def release_date(week):
-    """The Tuesday of that ISO week."""
-    return date.fromisocalendar(VOLUME_YEAR, week, TUESDAY)
+def release_date(number):
+    """The Tuesday an issue goes out: one week after the issue before it."""
+    return FIRST_RELEASE + timedelta(weeks=number - 1)
 
 
-def release_moment(week):
+def release_moment(number):
     """The moment the issue actually reaches subscribers — date *and* time."""
-    return datetime.combine(release_date(week), PUBLISH_TIME, tzinfo=PUBLISH_ZONE)
+    return datetime.combine(release_date(number), PUBLISH_TIME, tzinfo=PUBLISH_ZONE)
+
+
+def slot_for(number):
+    """(ISO year, ISO week) — which compartment, in which year's tray."""
+    iso = release_date(number).isocalendar()
+    return iso[0], iso[1]
+
+
+def weeks_in(year):
+    """52 or 53. 28 December is always in the last ISO week of its year."""
+    return date(year, 12, 28).isocalendar()[1]
+
+
+def years_reached(issues):
+    """Every year that needs a tray, oldest first.
+
+    It runs to the year of the *next* issue, so a new tray is there, sealed,
+    before its first word goes out. It depends on the issue files alone and
+    never on today's date: otherwise --check would start failing at new year
+    with nobody having touched anything.
+    """
+    newest = max(i["no"] for i in issues)
+    return range(slot_for(1)[0], slot_for(newest + 1)[0] + 1)
 
 
 def current_moment():
@@ -320,7 +347,7 @@ def human_gap(delta):
 def unpublished(issues):
     """Issues whose publication moment is still in the future, soonest first."""
     now = current_moment()
-    pending = [i for i in issues if release_moment(week_for(i)) > now]
+    pending = [i for i in issues if release_moment(i["no"]) > now]
     return sorted(pending, key=lambda i: i["no"])
 
 
@@ -384,26 +411,17 @@ def expand_pos(pos, word):
     return " & ".join(parts)
 
 
-def week_for(issue):
-    """Issue 1 is week 31, issue 2 is week 32, and so on up the year."""
-    week = issue["no"] + FIRST_ISSUE_WEEK - 1
-    if not 1 <= week <= TOTAL_WEEKS:
-        sys.exit(
-            f'issue {issue["no"]} ({issue["word"]}) lands on week {week}, past '
-            f"the end of the {VOLUME_YEAR} tray. A second year needs its own "
-            f"words.js and its own VOLUME_YEAR."
-        )
-    return week
-
-
 def js_string(value):
     """A double-quoted JavaScript string literal."""
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def slot(week, issue):
-    """One of the fifty-three objects. `issue` is None for a week with no word."""
-    released = release_date(week)
+def slot(year, week, issue):
+    """One week's object. `issue` is None for a week with no word."""
+    released = date.fromisocalendar(year, week, TUESDAY)
+    # The number this week carries whether or not its word is set yet; weeks
+    # before the run began have none.
+    number = max(0, (released - FIRST_RELEASE).days // 7 + 1)
 
     fields = {"word": "", "pos": "", "definition": "",
               "tag": "", "note": "", "issueUrl": ""}
@@ -419,7 +437,7 @@ def slot(week, issue):
         # Compared against the moment, not the day. On publication morning
         # the date has arrived and the email has not, which is exactly the
         # window a date-only check waves through.
-        moment = release_moment(week)
+        moment = release_moment(issue["no"])
         if moment > current_moment():
             warn(
                 f'{issue["word"]} is not out until {moment:%a %d %b, %H:%M} — '
@@ -427,7 +445,8 @@ def slot(week, issue):
                 f"now is fine; pushing would beat the email."
             )
 
-    lines = ["  {", f"    week: {week},",
+    lines = ["  {", f"    year: {year},", f"    week: {week},",
+             f"    issue: {number},",
              f"    releaseDate: {js_string(released.isoformat())},"]
     lines += [f"    {name}: {js_string(value)}," for name, value in fields.items()]
     lines.append("  },")
@@ -435,24 +454,24 @@ def slot(week, issue):
 
 
 def render_words(issues):
-    """The whole of calendar/words.js — all fifty-three weeks, in week order."""
-    by_week = {}
+    """The whole of calendar/words.js — every week of every year, in order."""
+    by_slot = {}
     for issue in issues:
-        week = week_for(issue)
-        if week in by_week:
+        if issue["no"] < 1:
+            sys.exit(f'{issue["word"]} is numbered {issue["no"]} — the run starts at 1')
+        where = slot_for(issue["no"])
+        if where in by_slot:
             sys.exit(
                 f'two issue files both claim Nº {issue["no"]}: '
-                f'{by_week[week]["word"]} and {issue["word"]}'
+                f'{by_slot[where]["word"]} and {issue["word"]}'
             )
-        by_week[week] = issue
+        by_slot[where] = issue
 
-    header = WORDS_HEADER.format(
-        year=VOLUME_YEAR,
-        offset=FIRST_ISSUE_WEEK - 1,
-        first=FIRST_ISSUE_WEEK,
-        total=TOTAL_WEEKS,
-    )
-    body = "\n".join(slot(w, by_week.get(w)) for w in range(1, TOTAL_WEEKS + 1))
+    years = years_reached(issues)
+    header = WORDS_HEADER.format(years=", ".join(str(y) for y in years))
+    body = "\n".join(slot(year, week, by_slot.get((year, week)))
+                     for year in years
+                     for week in range(1, weeks_in(year) + 1))
     return f"{header}{body}\n];\n"
 
 
@@ -488,12 +507,6 @@ def do_new(word, issues):
         sys.exit("name the word: python3 tools/build-lexicon.py --new grainsense")
 
     number = max(i["no"] for i in issues) + 1
-    week = number + FIRST_ISSUE_WEEK - 1
-    if week > TOTAL_WEEKS:
-        sys.exit(
-            f"issue {number} would be week {week}, past the end of the "
-            f"{VOLUME_YEAR} tray. A second year needs its own words.js."
-        )
 
     path = ISSUES / f"{number:03d}-{slug}.json"
     if path.exists():
@@ -517,7 +530,8 @@ def do_new(word, issues):
     path.write_text(json.dumps(skeleton, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8")
 
-    moment = release_moment(week)
+    week = slot_for(number)[1]
+    moment = release_moment(number)
     print(f"wrote {path.relative_to(ROOT).as_posix()}")
     print(f"  Nº {number:03d} · week {week:03d} · out {moment:%a %d %b %Y, %H:%M}")
     print()
@@ -543,32 +557,33 @@ def do_status(issues):
     newest = max(issues, key=lambda i: i["no"])
 
     print()
-    print(f"  Promptwrought — {VOLUME_YEAR}")
+    print("  Promptwrought")
     print()
-    print(f"  struck         {len(struck)} of {TOTAL_WEEKS}")
+    for year in years_reached(issues):
+        count = sum(slot_for(i["no"])[0] == year for i in struck)
+        print(f"  struck {year}    {count} of {weeks_in(year)}")
 
     if struck:
         last = max(struck, key=lambda i: i["no"])
-        week = week_for(last)
+        week = slot_for(last["no"])[1]
         print(f"  latest         Nº {last['no']:03d}  {last['word']:<15}"
-              f"week {week:03d}   {release_date(week):%a %d %b}")
+              f"week {week:03d}   {release_date(last['no']):%a %d %b %Y}")
 
     if pending:
         for issue in pending:
-            week = week_for(issue)
-            moment = release_moment(week)
+            week = slot_for(issue["no"])[1]
+            moment = release_moment(issue["no"])
             print(f"  in flight      Nº {issue['no']:03d}  {issue['word']:<15}"
-                  f"week {week:03d}   out {moment:%a %d %b, %H:%M}")
+                  f"week {week:03d}   out {moment:%a %d %b %Y, %H:%M}")
     else:
         number = newest["no"] + 1
-        week = number + FIRST_ISSUE_WEEK - 1
-        if week <= TOTAL_WEEKS:
-            name = newest.get("next_word") or "not yet named"
-            print(f"  next up        Nº {number:03d}  {name:<15}"
-                  f"week {week:03d}   {release_moment(week):%a %d %b, %H:%M}")
-            print(f"                 no file yet — --new {name}"
-                  if newest.get("next_word") else
-                  "                 no file yet — --new <word>")
+        week = slot_for(number)[1]
+        name = newest.get("next_word") or "not yet named"
+        print(f"  next up        Nº {number:03d}  {name:<15}"
+              f"week {week:03d}   {release_moment(number):%a %d %b %Y, %H:%M}")
+        print(f"                 no file yet — --new {name}"
+              if newest.get("next_word") else
+              "                 no file yet — --new <word>")
 
     print()
     for issue, missing in incomplete(issues):
@@ -577,7 +592,7 @@ def do_status(issues):
     print(f"  generated      {'up to date' if not stale else 'STALE — run the script'}")
 
     if pending:
-        moment = release_moment(week_for(pending[0]))
+        moment = release_moment(pending[0]["no"])
         print(f"  safe to push   NO — {pending[0]['word']} is out in "
               f"{human_gap(moment - now)}")
     else:
@@ -600,7 +615,7 @@ def do_ready(issues):
     say("  Push blocked — a word in this repo has not gone out yet:")
     say("")
     for issue in pending:
-        moment = release_moment(week_for(issue))
+        moment = release_moment(issue["no"])
         say(f"    Nº {issue['no']:03d}  {issue['word']} — out "
             f"{moment:%a %d %b, %H:%M}, {human_gap(moment - now)} away")
     say("")

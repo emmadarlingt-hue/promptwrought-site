@@ -235,6 +235,40 @@ button {
   text-wrap: pretty;
 }
 
+/* one button per year. The year showing is filled in ink; the others are
+   outlined like the theme switch, since both are controls. */
+.year-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.75rem;
+}
+.year-switch__year {
+  min-height: var(--pw-target-chip);
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 0.35rem 0.9rem;
+  font-family: var(--pw-font-utility);
+  font-weight: 400;
+  font-size: var(--pw-size-label);
+  letter-spacing: 0.18em;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color var(--pw-hover) var(--pw-ease),
+              border-color var(--pw-hover) var(--pw-ease);
+}
+.year-switch__year:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.year-switch__year[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--solid-fg);
+  cursor: default;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -353,8 +387,8 @@ button {
 }
 
 /* ── week 53: the odd one out ───────────────────────────────────────────
-   Fifty-two weeks fill four rows of thirteen exactly, and 2026 has one
-   more. On the widest tray it would sit alone at the start of a fifth row,
+   Fifty-two weeks fill four rows of thirteen exactly, and a long ISO year
+   such as 2026 has one more. On the widest tray it would sit alone at the start of a fifth row,
    so there it runs the full width as the bottom bar of the case. On the
    narrower trays it is an ordinary compartment. The breakpoint is the
    first one in section 2; change both together. */
@@ -412,7 +446,7 @@ button {
 
 /* ── blank: the date has passed but no word was struck ──────────────────
    Not one of the design's three states. It exists because words.js carries
-   all fifty-three weeks of the year, including those before the volume
+   every week of 2026, including those before the volume
    opened. Left plain — no hatching — so it does not read as "sealed",
    which means something different. The legend does not describe it yet. */
 .cell--blank {

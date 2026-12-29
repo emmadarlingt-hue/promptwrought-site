@@ -9,8 +9,8 @@
    It reads one global, WORDS, defined in words.js and loaded first.
 
    The shape of the page:
-       buildTray()      draws the fifty-three compartments, once
-       selectWeek()     opens one of them
+       showYear()       draws one year's tray, and the words around it
+       selectWeek()     opens one of its compartments
        renderDetail()   fills the panel underneath
    Everything else is a helper for those three.
    ══════════════════════════════════════════════════════════════════════════ */
@@ -19,17 +19,13 @@
 /* ─────────────────────────────────────────────────────────────────────────
    SETTINGS
 
-   The two facts about this volume that aren't in words.js.
+   The one fact about each year that isn't in words.js. How many weeks a
+   year has, and which issue each week carries, both come from there.
    ───────────────────────────────────────────────────────────────────────── */
 
-// The tray holds the 2026 calendar year: weeks 1 to 53, in order. Most ISO
-// years have 52 weeks; 2026 has 53. Keep this equal to TOTAL_WEEKS in
-// tools/build-lexicon.py.
-const TOTAL_WEEKS = 53;
-
-// Issue numbering starts at week 31 — so week 31 is Issue 001, and the
-// issue number for any later week is (week - 30).
-const FIRST_ISSUE_WEEK = 31;
+// Verbarium's volume for each year, shown in the masthead. A year missing
+// from here still works: its masthead shows the numerals alone.
+const VOLUMES = { 2026: "VI", 2027: "VII" };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -42,9 +38,16 @@ const detailStatus = document.getElementById("detail-status");
 const detailBody = document.getElementById("detail-body");
 const struckCount = document.getElementById("struck-count");
 const themeToggle = document.getElementById("theme-toggle");
+const yearSwitch = document.getElementById("year-switch");
+const volumeLine = document.getElementById("volume");
+const eyebrowCount = document.getElementById("eyebrow-count");
+const standfirstCount = document.getElementById("standfirst-count");
+const weekTotal = document.getElementById("week-total");
 
-// Which week is open, and which theme is on. These two change as the
-// person uses the page; everything else is derived from them.
+// Which year's tray is showing, which of its weeks is open, and which theme
+// is on. These change as the person uses the page; everything else is
+// derived from them.
+let shownYear = 2026;
 let selectedWeek = 1;
 let theme = "light";
 
@@ -88,21 +91,39 @@ function pad3(n) {
    Everything is looked up by the `week` value.
    ───────────────────────────────────────────────────────────────────────── */
 
-/** Find the slot for a week number, or null if words.js hasn't got one. */
-function slotFor(week) {
+/** Every year words.js has a tray for, oldest first. */
+function allYears() {
+  const years = [];
   for (let i = 0; i < WORDS.length; i++) {
-    if (WORDS[i].week === week) return WORDS[i];
+    if (!years.includes(WORDS[i].year)) years.push(WORDS[i].year);
+  }
+  return years.sort(function (a, b) { return a - b; });
+}
+
+/** How many weeks a year's tray holds: 52, or 53 in a long ISO year. */
+function weeksIn(year) {
+  let last = 0;
+  for (let i = 0; i < WORDS.length; i++) {
+    if (WORDS[i].year === year && WORDS[i].week > last) last = WORDS[i].week;
+  }
+  return last;
+}
+
+/** Find the slot for a week of a year, or null if words.js hasn't got one. */
+function slotFor(year, week) {
+  for (let i = 0; i < WORDS.length; i++) {
+    if (WORDS[i].year === year && WORDS[i].week === week) return WORDS[i];
   }
   return null;
 }
 
 /**
- * The issue number readers know a week by — week 31 is Issue 001.
+ * The issue number readers know a week by — 2026's week 31 is Issue 001.
  * Returns null for the weeks before the run began, which have no issue.
  */
-function issueNumberFor(week) {
-  if (week < FIRST_ISSUE_WEEK) return null;
-  return week - FIRST_ISSUE_WEEK + 1;
+function issueNumberFor(year, week) {
+  const slot = slotFor(year, week);
+  return (slot && slot.issue) || null;
 }
 
 /**
@@ -118,8 +139,8 @@ function issueNumberFor(week) {
  * — anything written into words.js can be read in the page source, so a
  * word should only go in once its issue has gone out.
  */
-function stateOf(week) {
-  const slot = slotFor(week);
+function stateOf(year, week) {
+  const slot = slotFor(year, week);
   if (!slot) return "blank";
 
   const releaseMs = parseDate(slot.releaseDate);
@@ -130,29 +151,28 @@ function stateOf(week) {
 }
 
 /**
- * The most recent word out — the compartment ringed in the accent colour,
- * and the one the page opens on. Chosen by date rather than by position in
- * the tray, so it stays right however words.js is ordered.
- *
- * If nothing has been released yet, fall back to the next week due to open.
+ * The compartment a year's tray opens on: its most recent word or, if none
+ * is out yet, the next week due to open. Chosen by date rather than by
+ * position in the tray, so it stays right however words.js is ordered.
  */
-function currentWeek() {
+function openingWeek(year) {
   let bestWeek = null;
   let bestMs = -Infinity;
   let earliestSealed = null;
   let earliestSealedMs = Infinity;
 
-  for (let week = 1; week <= TOTAL_WEEKS; week++) {
-    const slot = slotFor(week);
+  for (let week = 1; week <= weeksIn(year); week++) {
+    const slot = slotFor(year, week);
     if (!slot) continue;
     const ms = parseDate(slot.releaseDate);
     if (ms === null) continue;
+    const state = stateOf(year, week);
 
-    if (stateOf(week) === "released" && ms > bestMs) {
+    if (state === "released" && ms > bestMs) {
       bestMs = ms;
       bestWeek = week;
     }
-    if (stateOf(week) === "sealed" && ms < earliestSealedMs) {
+    if (state === "sealed" && ms < earliestSealedMs) {
       earliestSealedMs = ms;
       earliestSealed = week;
     }
@@ -161,13 +181,32 @@ function currentWeek() {
   return bestWeek || earliestSealed || 1;
 }
 
-/** How many words are out. Shown in the colophon. */
-function releasedTotal() {
+/** How many of a year's words are out. Shown in the colophon. */
+function releasedTotal(year) {
   let n = 0;
-  for (let week = 1; week <= TOTAL_WEEKS; week++) {
-    if (stateOf(week) === "released") n++;
+  for (let week = 1; week <= weeksIn(year); week++) {
+    if (stateOf(year, week) === "released") n++;
   }
   return n;
+}
+
+/**
+ * The year the page opens on: the latest one with a word out. A new year's
+ * tray is there before its first word is, so this is what keeps the page on
+ * the old year until the new one has something to show.
+ */
+function currentYear() {
+  const years = allYears();
+  for (let i = years.length - 1; i >= 0; i--) {
+    if (releasedTotal(years[i]) > 0) return years[i];
+  }
+  return years[0];
+}
+
+/** Is this the newest word of all — the one ringed in the accent colour? */
+function isCurrentWeek(year, week) {
+  return year === currentYear() && week === openingWeek(year) &&
+    stateOf(year, week) === "released";
 }
 
 
@@ -175,24 +214,23 @@ function releasedTotal() {
    BUILDING THE TRAY
 
    This replaces the design's <sc-for list="{{ cells }}">: an ordinary loop
-   that runs fifty-three times and builds one button each pass. The design's
+   that runs once per week and builds one button each pass. The design's
    three <sc-if> branches become a choice of CSS class.
    ───────────────────────────────────────────────────────────────────────── */
 
 /**
- * Draw all fifty-three compartments. Called once, at startup — after that,
- * selecting a week only changes which button is reachable by Tab, so the
- * buttons themselves are left alone and keyboard focus is never lost.
+ * Draw every compartment of one year. Called when a year is shown — after
+ * that, selecting a week only changes which button is reachable by Tab, so
+ * the buttons themselves are left alone and keyboard focus is never lost.
  */
-function buildTray() {
-  const current = currentWeek();
+function buildTray(year) {
   tray.replaceChildren();
 
-  for (let week = 1; week <= TOTAL_WEEKS; week++) {
-    const slot = slotFor(week);
-    const state = stateOf(week);
-    const isCurrent = week === current && state === "released";
-    const issue = issueNumberFor(week);
+  for (let week = 1; week <= weeksIn(year); week++) {
+    const slot = slotFor(year, week);
+    const state = stateOf(year, week);
+    const isCurrent = isCurrentWeek(year, week);
+    const issue = issueNumberFor(year, week);
     const dateText = slot ? formatLongDate(slot.releaseDate) : "";
 
     const cell = document.createElement("button");
@@ -211,7 +249,7 @@ function buildTray() {
        Two numbers, and each has a side.
 
        The week number is the compartment's coordinate, so it sits left in
-       every one of the fifty-three, quiet and unbroken. Reading down the
+       every one of them, quiet and unbroken. Reading down the
        left edge gives you the year whether or not a word was struck.
 
        The issue number is what a reader knows the word by, so where one
@@ -274,13 +312,13 @@ function buildTray() {
    isn't.
    ───────────────────────────────────────────────────────────────────────── */
 
-/** Fill the panel for a given week. */
+/** Fill the panel for a given week of the year showing. */
 function renderDetail(week) {
-  const slot = slotFor(week);
-  const state = stateOf(week);
-  const issue = issueNumberFor(week);
+  const slot = slotFor(shownYear, week);
+  const state = stateOf(shownYear, week);
+  const issue = issueNumberFor(shownYear, week);
   const dateText = slot ? formatLongDate(slot.releaseDate) : "";
-  const isCurrent = week === currentWeek() && state === "released";
+  const isCurrent = isCurrentWeek(shownYear, week);
 
   /* ── the two lines across the top ─────────────────────────────────── */
 
@@ -400,11 +438,11 @@ function renderDetail(week) {
 /* ─────────────────────────────────────────────────────────────────────────
    SELECTING A WEEK
 
-   Roving tabindex: of the fifty-three buttons, exactly one is reachable with
-   the Tab key at any moment — the selected one, at tabindex="0". The other
-   fifty-two are at tabindex="-1", which keeps them focusable by script but
-   skipped by Tab. Without this, tabbing past the tray would take fifty-three
-   presses. The arrow keys move around inside it instead.
+   Roving tabindex: of the tray's buttons, exactly one is reachable with the
+   Tab key at any moment — the selected one, at tabindex="0". The others are
+   at tabindex="-1", which keeps them focusable by script but skipped by
+   Tab. Without this, tabbing past the tray would take fifty-odd presses.
+   The arrow keys move around inside it instead.
    ───────────────────────────────────────────────────────────────────────── */
 
 /** Open a week: move the tab stop, fill the panel, update the address bar. */
@@ -422,7 +460,7 @@ function selectWeek(week) {
   // replaceState rather than pushState: the open compartment is worth
   // linking to, but not worth a back-button step for every one tried.
   try {
-    history.replaceState(null, "", "#week-" + week);
+    history.replaceState(null, "", hashFor(shownYear, week));
   } catch (e) {
     // Fails when the page is opened straight from disk in some browsers.
     // The page works fine without it, so there is nothing to do here.
@@ -456,7 +494,7 @@ function onTrayKeyDown(event) {
   if (event.key === "Home") {
     target = 1;
   } else if (event.key === "End") {
-    target = TOTAL_WEEKS;
+    target = weeksIn(shownYear);
   } else if (event.key in steps) {
     target = selectedWeek + steps[event.key];
   } else {
@@ -464,7 +502,7 @@ function onTrayKeyDown(event) {
   }
 
   // Stop at the ends of the tray rather than wrapping around.
-  target = Math.max(1, Math.min(TOTAL_WEEKS, target));
+  target = Math.max(1, Math.min(weeksIn(shownYear), target));
 
   event.preventDefault();
   selectWeek(target);
@@ -474,6 +512,76 @@ function onTrayKeyDown(event) {
   requestAnimationFrame(function () {
     const el = tray.querySelector('[data-week="' + target + '"]');
     if (el) el.focus();
+  });
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   CHANGING YEAR
+
+   One tray shows at a time. The switch above it has a button per year, and
+   everything on the page that depends on the year is set here: the tray,
+   the masthead, and the three places that say how many weeks there are.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/** 2027 becomes "MMXXVII". */
+function roman(n) {
+  const steps = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
+                 [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+                 [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let out = "";
+  for (let i = 0; i < steps.length; i++) {
+    while (n >= steps[i][0]) {
+      out += steps[i][1];
+      n -= steps[i][0];
+    }
+  }
+  return out;
+}
+
+/** An ISO year has 52 weeks or 53, so these are the only two needed. */
+function weeksInWords(year) {
+  return weeksIn(year) === 53 ? "fifty-three" : "fifty-two";
+}
+
+/** Show a year's tray, open at the given week. */
+function showYear(year, week) {
+  shownYear = year;
+  const words = weeksInWords(year);
+  const volume = VOLUMES[year];
+
+  volumeLine.innerHTML =
+    (volume ? "Vol.&thinsp;" + volume + " &nbsp;·&nbsp; " : "") + roman(year);
+  // the masthead's hyphen is a non-breaking one, so the count stays whole
+  eyebrowCount.textContent =
+    words.charAt(0).toUpperCase() + words.slice(1).replace("-", "\u2011");
+  standfirstCount.textContent = words;
+  struckCount.textContent = pad3(releasedTotal(year));
+  weekTotal.textContent = weeksIn(year);
+  tray.setAttribute("aria-label", "The " + words + " weeks of " + year);
+
+  const buttons = yearSwitch.querySelectorAll("[data-year]");
+  for (let i = 0; i < buttons.length; i++) {
+    buttons[i].setAttribute("aria-pressed",
+      String(Number(buttons[i].dataset.year) === year));
+  }
+
+  buildTray(year);
+  selectWeek(week);
+}
+
+/** One button per year. Built once, at startup. */
+function buildYearSwitch() {
+  allYears().forEach(function (year) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "year-switch__year";
+    button.dataset.year = year;
+    button.textContent = year;
+    button.addEventListener("click", function () {
+      if (year !== shownYear) showYear(year, openingWeek(year));
+    });
+    yearSwitch.append(button);
   });
 }
 
@@ -503,37 +611,51 @@ function toggleTheme() {
 /* ─────────────────────────────────────────────────────────────────────────
    ROUTING
 
-   A link ending #week-31 opens that compartment. Selecting a compartment
-   rewrites the address to match, so the address bar can always be copied.
+   A link ending #2027-week-1 opens that compartment. Selecting one rewrites
+   the address to match, so the address bar can always be copied.
+
+   2026 was the only tray when its links were first shared, and they say
+   just #week-31. They still mean 2026, and 2026 still writes them that way.
    ───────────────────────────────────────────────────────────────────────── */
 
-/** Read a week number out of the address bar, or null if there isn't one. */
-function weekFromHash() {
-  const match = /^#week-(\d{1,2})$/.exec(window.location.hash || "");
+const FIRST_YEAR = 2026;
+
+/** The address for a compartment. */
+function hashFor(year, week) {
+  return "#" + (year === FIRST_YEAR ? "" : year + "-") + "week-" + week;
+}
+
+/** Read a { year, week } out of the address bar, or null if there isn't one. */
+function placeFromHash() {
+  const match = /^#(?:(\d{4})-)?week-(\d{1,2})$/.exec(window.location.hash || "");
   if (!match) return null;
-  const week = Number(match[1]);
-  if (week < 1 || week > TOTAL_WEEKS) return null;
-  return week;
+  const year = match[1] ? Number(match[1]) : FIRST_YEAR;
+  const week = Number(match[2]);
+  if (week < 1 || week > weeksIn(year)) return null;
+  return { year: year, week: week };
 }
 
 
 /* ─────────────────────────────────────────────────────────────────────────
    START
 
-   Draw everything, then open either the week named in the address bar or
-   the most recent word out.
+   Draw everything, then open either the compartment named in the address
+   bar or the most recent word out.
    ───────────────────────────────────────────────────────────────────────── */
 
 function init() {
   setTheme(theme);
   themeToggle.addEventListener("click", toggleTheme);
 
-  buildTray();
+  buildYearSwitch();
   tray.addEventListener("keydown", onTrayKeyDown);
 
-  struckCount.textContent = pad3(releasedTotal());
-
-  selectWeek(weekFromHash() || currentWeek());
+  const place = placeFromHash();
+  if (place) {
+    showYear(place.year, place.week);
+  } else {
+    showYear(currentYear(), openingWeek(currentYear()));
+  }
 }
 
 init();

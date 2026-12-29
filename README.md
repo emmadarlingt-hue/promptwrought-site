@@ -89,14 +89,15 @@ python3 tools/build-lexicon.py --status
 
 ### How an issue becomes a calendar week
 
-The tray is one calendar year and the run opens at week 31, so **issue N is week
-N + 30**: issue 001 is week 031. The release date is the Tuesday of that ISO week,
-worked out for you. Weeks with no issue render sealed if they are still to come,
-blank if their date has passed.
+Issue 001 went out on Tuesday 28 July 2026 (week 031) and one follows every week, so
+the number alone gives the date, the year and the week: issue 023 is 2026 week 053,
+issue 024 is 2027 week 001. It is worked out for you, across the end of any year.
+Weeks with no issue render sealed if they are still to come, blank if their date has
+passed.
 
-A second year needs its own `words.js` and its own `VOLUME_YEAR` in the script.
-2026 has 53 ISO weeks, so issue 023 (week 053, 29 Dec) is the last this tray holds.
-Rather than run past it, the script stops with an error saying so.
+The Type Case has a tray for each year and a switch between them. It opens on the
+year of the newest word. Each new year needs one line by hand: its volume number, in
+`VOLUMES` at the top of `calendar/app.js`.
 
 ## Design system
 
