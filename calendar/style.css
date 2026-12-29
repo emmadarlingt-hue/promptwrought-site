@@ -352,6 +352,17 @@ button {
   hyphens: auto;
 }
 
+/* ── week 53: the odd one out ───────────────────────────────────────────
+   Fifty-two weeks fill four rows of thirteen exactly, and 2026 has one
+   more. On the widest tray it would sit alone at the start of a fifth row,
+   so there it runs the full width as the bottom bar of the case. On the
+   narrower trays it is an ordinary compartment. The breakpoint is the
+   first one in section 2; change both together. */
+.cell[data-week="53"] { grid-column: 1 / -1; }
+@media (max-width: 60rem) {
+  .cell[data-week="53"] { grid-column: auto; }
+}
+
 /* ── sealed: a week still in the future ────────────────────────────────── */
 .cell--sealed {
   background: var(--inset);
@@ -401,7 +412,7 @@ button {
 
 /* ── blank: the date has passed but no word was struck ──────────────────
    Not one of the design's three states. It exists because words.js carries
-   all fifty-two weeks of the year, including those before the volume
+   all fifty-three weeks of the year, including those before the volume
    opened. Left plain — no hatching — so it does not read as "sealed",
    which means something different. The legend does not describe it yet. */
 .cell--blank {

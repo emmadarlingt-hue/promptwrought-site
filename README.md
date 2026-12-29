@@ -95,7 +95,8 @@ worked out for you. Weeks with no issue render sealed if they are still to come,
 blank if their date has passed.
 
 A second year needs its own `words.js` and its own `VOLUME_YEAR` in the script.
-Rather than run past week 52, the script stops with an error saying so.
+2026 has 53 ISO weeks, so issue 023 (week 053, 29 Dec) is the last this tray holds.
+Rather than run past it, the script stops with an error saying so.
 
 ## Design system
 

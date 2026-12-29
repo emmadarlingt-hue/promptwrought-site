@@ -9,7 +9,7 @@
    It reads one global, WORDS, defined in words.js and loaded first.
 
    The shape of the page:
-       buildTray()      draws the fifty-two compartments, once
+       buildTray()      draws the fifty-three compartments, once
        selectWeek()     opens one of them
        renderDetail()   fills the panel underneath
    Everything else is a helper for those three.
@@ -22,8 +22,10 @@
    The two facts about this volume that aren't in words.js.
    ───────────────────────────────────────────────────────────────────────── */
 
-// The tray holds the 2026 calendar year: weeks 1 to 52, in order.
-const TOTAL_WEEKS = 52;
+// The tray holds the 2026 calendar year: weeks 1 to 53, in order. Most ISO
+// years have 52 weeks; 2026 has 53. Keep this equal to TOTAL_WEEKS in
+// tools/build-lexicon.py.
+const TOTAL_WEEKS = 53;
 
 // Issue numbering starts at week 31 — so week 31 is Issue 001, and the
 // issue number for any later week is (week - 30).
@@ -173,12 +175,12 @@ function releasedTotal() {
    BUILDING THE TRAY
 
    This replaces the design's <sc-for list="{{ cells }}">: an ordinary loop
-   that runs fifty-two times and builds one button each pass. The design's
+   that runs fifty-three times and builds one button each pass. The design's
    three <sc-if> branches become a choice of CSS class.
    ───────────────────────────────────────────────────────────────────────── */
 
 /**
- * Draw all fifty-two compartments. Called once, at startup — after that,
+ * Draw all fifty-three compartments. Called once, at startup — after that,
  * selecting a week only changes which button is reachable by Tab, so the
  * buttons themselves are left alone and keyboard focus is never lost.
  */
@@ -209,7 +211,7 @@ function buildTray() {
        Two numbers, and each has a side.
 
        The week number is the compartment's coordinate, so it sits left in
-       every one of the fifty-two, quiet and unbroken. Reading down the
+       every one of the fifty-three, quiet and unbroken. Reading down the
        left edge gives you the year whether or not a word was struck.
 
        The issue number is what a reader knows the word by, so where one
@@ -398,10 +400,10 @@ function renderDetail(week) {
 /* ─────────────────────────────────────────────────────────────────────────
    SELECTING A WEEK
 
-   Roving tabindex: of the fifty-two buttons, exactly one is reachable with
+   Roving tabindex: of the fifty-three buttons, exactly one is reachable with
    the Tab key at any moment — the selected one, at tabindex="0". The other
-   fifty-one are at tabindex="-1", which keeps them focusable by script but
-   skipped by Tab. Without this, tabbing past the tray would take fifty-two
+   fifty-two are at tabindex="-1", which keeps them focusable by script but
+   skipped by Tab. Without this, tabbing past the tray would take fifty-three
    presses. The arrow keys move around inside it instead.
    ───────────────────────────────────────────────────────────────────────── */
 
